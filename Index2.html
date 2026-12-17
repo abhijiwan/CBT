@@ -1,0 +1,1743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBT Practice Studio & Document Quiz Maker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- PDF.js library to parse PDF documents locally -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <!-- Mammoth.js library to parse Word DOCX documents locally -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.8/mammoth.browser.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col transition-colors duration-200 dark:bg-slate-950 dark:text-slate-50">
+
+    <!-- Header Navigation -->
+    <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200 dark:bg-slate-900/80 dark:border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-md shadow-indigo-200 dark:shadow-none">
+                    <i data-lucide="brain-circuit" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-slate-950 dark:text-white">CBT Practice Studio</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Directly Upload PDFs, Word Docs, or Raw TXT files</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+                <!-- Theme Toggle -->
+                <button id="themeToggle" class="p-2 text-slate-600 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all">
+                    <i data-lucide="sun" id="sunIcon" class="w-5 h-5 hidden"></i>
+                    <i data-lucide="moon" id="moonIcon" class="w-5 h-5"></i>
+                </button>
+                <div class="h-6 w-[1px] bg-slate-200 dark:bg-slate-800 mx-1"></div>
+                <!-- Database Indicator -->
+                <div class="hidden sm:flex items-center space-x-2 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 px-3 py-1.5 rounded-xl border border-indigo-100/50 dark:border-indigo-900/50">
+                    <i data-lucide="database" class="w-4 h-4"></i>
+                    <span id="qCountIndicator" class="text-xs font-semibold">0 Questions Loaded</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- View Container 1: Dashboard / Setup -->
+        <section id="viewSetup" class="space-y-8 block">
+            <!-- Hero banner card -->
+            <div class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-indigo-500/10 relative overflow-hidden">
+                <div class="absolute -right-10 -bottom-10 opacity-10">
+                    <i data-lucide="brain-circuit" class="w-64 h-64"></i>
+                </div>
+                <div class="max-w-2xl relative z-10">
+                    <span class="bg-indigo-500/30 text-indigo-100 text-xs font-semibold px-2.5 py-1 rounded-full border border-indigo-400/30">CBT Revision Engine</span>
+                    <h2 class="text-2xl sm:text-3.5xl font-extrabold mt-3 leading-tight">Master Your Documents with Intelligent Explanations</h2>
+                    <p class="text-indigo-100/90 text-sm mt-2 leading-relaxed">
+                        Directly drop your **TXT**, **PDF**, or **Word (.docx)** files. The newly upgraded Smart Parser extracts clean questions instantly. Configure your Gemini key to unlock high-yield explanations on questions you answer incorrectly!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Dashboard Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                
+                <!-- Main Input Column -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Drop Zone / Upload Component -->
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center space-x-2">
+                                <i data-lucide="file-up" class="w-5 h-5 text-indigo-600"></i>
+                                <h3 class="font-bold text-slate-950 dark:text-white">Document Upload Zone</h3>
+                            </div>
+                            <div class="flex space-x-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg text-xs">
+                                <button onclick="setParserMode('smart')" id="btnSmartParser" class="px-3 py-1.5 rounded-md font-medium bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white transition-all">Quick Smart Parser</button>
+                                <button onclick="setParserMode('gemini')" id="btnGeminiParser" class="px-3 py-1.5 rounded-md font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-all">Gemini AI Parser</button>
+                            </div>
+                        </div>
+
+                        <!-- Drop area -->
+                        <div id="dropZone" class="border-2 border-dashed border-slate-200 dark:border-slate-800 hover:border-indigo-500 dark:hover:border-indigo-400 rounded-2xl p-8 text-center cursor-pointer transition-all bg-slate-50/50 dark:bg-slate-950/20">
+                            <input type="file" id="docFileInput" accept=".pdf,.docx,.txt" class="hidden" onchange="handleFileSelected(event)">
+                            <div class="flex flex-col items-center space-y-3">
+                                <div class="w-12 h-12 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                                    <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">Drag & Drop your Study File here</p>
+                                    <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Accepts PDF (.pdf), Word (.docx), or Text (.txt)</p>
+                                </div>
+                                <button onclick="document.getElementById('docFileInput').click(); event.stopPropagation();" class="mt-2 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/80 dark:hover:bg-indigo-900 text-indigo-600 dark:text-indigo-300 text-xs font-bold py-2 px-4 rounded-xl transition-all">
+                                    Browse Files
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Extracted text preview -->
+                        <div class="mt-4">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-bold text-slate-400">EXTRACTED TEXT PREVIEW (EDITABLE)</label>
+                                <span id="charCountLabel" class="text-[10px] text-slate-400 font-semibold">0 characters loaded</span>
+                            </div>
+                            <textarea id="rawInput" rows="8" class="w-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-800 rounded-xl p-4 font-mono text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none placeholder-slate-400" placeholder="Extracted text from your file will display here..."></textarea>
+                        </div>
+                        
+                        <!-- Format Tips Accordion / Help -->
+                        <div class="mt-3 bg-indigo-50/50 dark:bg-indigo-950/20 border border-indigo-100/50 dark:border-indigo-900/50 rounded-xl p-3">
+                            <div class="flex items-start space-x-2.5 text-xs text-indigo-800 dark:text-indigo-300">
+                                <i data-lucide="lightbulb" class="w-4 h-4 mt-0.5 shrink-0 text-indigo-600"></i>
+                                <div class="space-y-1">
+                                    <span class="font-bold">Pro-Tip for Text Files (.txt):</span>
+                                    <p class="leading-relaxed text-slate-600 dark:text-slate-400">
+                                        For instant parsing, make sure your text file separates choices with a letter like <code class="bg-indigo-100 dark:bg-indigo-900 px-1 rounded">A)</code> or <code class="bg-indigo-100 dark:bg-indigo-900 px-1 rounded">A.</code>, and flags the correct option with a line starting with <code class="bg-indigo-100 dark:bg-indigo-900 px-1 rounded">Answer: B</code>.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <button onclick="parseQuestions()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-xl flex items-center justify-center space-x-2 shadow-lg shadow-indigo-600/10 hover:shadow-indigo-600/20 active:scale-[0.98] transition-all">
+                                <i data-lucide="zap" class="w-5 h-5"></i>
+                                <span id="parseButtonText">Run Quick Smart Parser</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Manage Current Bank -->
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center space-x-2">
+                                <i data-lucide="list-checks" class="w-5 h-5 text-indigo-600"></i>
+                                <h3 class="font-bold text-slate-950 dark:text-white">Parsed Question Bank</h3>
+                            </div>
+                            <button onclick="clearCurrentBank()" class="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline flex items-center space-x-1">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>Reset Bank</span>
+                            </button>
+                        </div>
+
+                        <!-- Empty state / Question list -->
+                        <div id="bankEmptyState" class="py-12 flex flex-col items-center justify-center text-center space-y-3 bg-slate-50 dark:bg-slate-950/40 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+                            <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-900 flex items-center justify-center text-slate-400">
+                                <i data-lucide="folder-open" class="w-6 h-6"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-slate-900 dark:text-white text-sm">No Questions Loaded Yet</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400 max-w-sm mt-1">Upload a PDF, Word, or TXT document above to automatically populate this question bank.</p>
+                            </div>
+                        </div>
+
+                        <!-- Active bank preview -->
+                        <div id="bankPreview" class="hidden space-y-3 max-h-96 overflow-y-auto pr-1">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Sidebar Settings Column -->
+                <div class="space-y-6">
+                    <!-- API Configuration Card -->
+                    <div class="bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-2xl p-6 shadow-sm space-y-4">
+                        <div class="flex items-center space-x-2">
+                            <i data-lucide="cpu" class="w-5 h-5 text-indigo-400"></i>
+                            <h3 class="font-bold">Gemini AI Explanations</h3>
+                        </div>
+                        <p class="text-xs text-indigo-200 leading-relaxed">
+                            Generate detailed explanations instantly whenever you answer a question incorrectly, even if your document does not contain an explanation!
+                        </p>
+                        <button onclick="document.getElementById('geminiKeyModal').classList.remove('hidden')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition-all flex items-center justify-center space-x-2">
+                            <i data-lucide="key" class="w-4 h-4"></i>
+                            <span id="apiKeyStatusLabel">Configure API Key</span>
+                        </button>
+                    </div>
+
+                    <!-- Quiz Customizer -->
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm">
+                        <div class="flex items-center space-x-2 mb-4">
+                            <i data-lucide="sliders" class="w-5 h-5 text-indigo-600"></i>
+                            <h3 class="font-bold text-slate-950 dark:text-white">Exam Control Station</h3>
+                        </div>
+
+                        <div class="space-y-4">
+                            <!-- Question count selectors -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">PRACTICE SET QUANTITY</label>
+                                <div class="grid grid-cols-4 gap-2">
+                                    <button onclick="setPracticeLength(5)" class="q-length-btn px-2.5 py-2 text-xs font-bold border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all">5</button>
+                                    <button onclick="setPracticeLength(15)" class="q-length-btn px-2.5 py-2 text-xs font-bold border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all">15</button>
+                                    <button onclick="setPracticeLength(25)" class="q-length-btn px-2.5 py-2 text-xs font-bold border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all">25</button>
+                                    <button onclick="setPracticeLength(35)" class="q-length-btn px-2.5 py-2 text-xs font-bold border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all bg-indigo-600 text-white border-indigo-600">35</button>
+                                    <button onclick="setPracticeLength(50)" class="q-length-btn px-2.5 py-2 text-xs font-bold border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all">50</button>
+                                    <button onclick="setPracticeLength(100)" class="q-length-btn px-2.5 py-2 text-xs font-bold border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all">100</button>
+                                    <button onclick="setPracticeLength(-1)" class="q-length-btn col-span-2 px-2.5 py-2 text-xs font-bold border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all">All</button>
+                                </div>
+                            </div>
+
+                            <!-- Options Shuffling -->
+                            <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h4 class="text-xs font-semibold text-slate-900 dark:text-white">Randomize Selection</h4>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Shuffle questions for every test run</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="shuffleToggle" class="sr-only peer" checked>
+                                        <div class="w-11 h-6 bg-slate-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600"></div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Options Choice Shuffling -->
+                            <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h4 class="text-xs font-semibold text-slate-900 dark:text-white">Shuffle Options</h4>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Randomize A, B, C, D choices</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="shuffleOptsToggle" class="sr-only peer" checked>
+                                        <div class="w-11 h-6 bg-slate-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600"></div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Feedback Mode -->
+                            <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h4 class="text-xs font-semibold text-slate-900 dark:text-white">Show Explanations</h4>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Show result instantly when clicked</p>
+                                    </div>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" id="feedbackToggle" class="sr-only peer" checked>
+                                        <div class="w-11 h-6 bg-slate-200 dark:bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600"></div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Time Limit option -->
+                            <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                                <div class="flex items-center justify-between mb-2">
+                                    <div>
+                                        <h4 class="text-xs font-semibold text-slate-900 dark:text-white">Timer Setting</h4>
+                                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Limit practice or let it build up</p>
+                                    </div>
+                                    <select id="timerSetting" class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs rounded-lg px-2 py-1 focus:ring-1 focus:ring-indigo-500 focus:outline-none">
+                                        <option value="none">No limit (Stopwatch)</option>
+                                        <option value="10">10 Minutes</option>
+                                        <option value="20">20 Minutes</option>
+                                        <option value="30">30 Minutes</option>
+                                        <option value="60">60 Minutes</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Start Button -->
+                            <button onclick="startCbtQuiz()" class="w-full mt-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center space-x-2 shadow-lg shadow-emerald-600/15 hover:shadow-emerald-600/25 active:scale-[0.98] transition-all">
+                                <i data-lucide="play" class="w-5 h-5"></i>
+                                <span>Begin CBT Session</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- View Container 2: Interactive Quiz Engine -->
+        <section id="viewQuiz" class="hidden max-w-4xl mx-auto space-y-6">
+            <!-- Header bar for interactive dashboard -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+                <div class="flex items-center space-x-3">
+                    <button onclick="confirmExitQuiz()" class="p-2 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white bg-slate-100 dark:bg-slate-800 rounded-xl transition-all" title="Exit Practice Mode">
+                        <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                    </button>
+                    <div>
+                        <span class="text-[10px] tracking-wider font-extrabold uppercase bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 px-2 py-0.5 rounded">CBT Live Engine</span>
+                        <div class="flex items-center space-x-2 mt-0.5">
+                            <h3 class="text-sm font-bold text-slate-950 dark:text-white">Active Session</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Timer & Progression -->
+                <div class="flex items-center space-x-4">
+                    <!-- Progress Bar -->
+                    <div class="hidden sm:block text-right">
+                        <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Questions Answered</div>
+                        <div class="text-xs font-extrabold text-slate-950 dark:text-white" id="progressNumeric">0 / 15</div>
+                    </div>
+                    <!-- Timer Pill -->
+                    <div class="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-amber-700 dark:text-amber-400 px-3 py-1.5 rounded-xl flex items-center space-x-2">
+                        <i data-lucide="clock" class="w-4 h-4 animate-pulse"></i>
+                        <span id="quizTimer" class="font-mono text-sm font-extrabold">00:00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Screen Main Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 items-start">
+                
+                <!-- Left Nav Grid / Control panel -->
+                <div class="md:col-span-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-slate-500 dark:text-slate-400">NAVIGATOR</span>
+                        <!-- Filter bookmark toggle -->
+                        <button onclick="toggleFilterFlaggedOnly()" id="btnFilterFlagged" class="text-[10px] font-bold text-slate-400 hover:text-amber-500 flex items-center space-x-1">
+                            <i data-lucide="bookmark" class="w-3.5 h-3.5"></i>
+                            <span>Flagged Only</span>
+                        </button>
+                    </div>
+
+                    <!-- Question Grid indicators -->
+                    <div id="quizNavGrid" class="grid grid-cols-5 gap-2 max-h-56 overflow-y-auto pr-1">
+                        <!-- Populated dynamically -->
+                    </div>
+
+                    <!-- Actions Panel -->
+                    <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                        <button onclick="bookmarkCurrentQuestion()" id="btnFlagQuestion" class="w-full bg-slate-50 hover:bg-amber-50 dark:bg-slate-950 dark:hover:bg-amber-950/30 text-slate-700 dark:text-slate-300 hover:text-amber-600 border border-slate-200 dark:border-slate-800 rounded-xl py-2 px-3 text-xs font-semibold flex items-center justify-center space-x-2 transition-all">
+                            <i data-lucide="bookmark" class="w-4 h-4"></i>
+                            <span id="btnFlagText">Flag for Review</span>
+                        </button>
+                        <button onclick="submitExamConfirmation()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl py-2.5 px-3 text-xs font-bold flex items-center justify-center space-x-2 transition-all shadow-md shadow-indigo-500/10">
+                            <i data-lucide="badge-check" class="w-4 h-4"></i>
+                            <span>Submit Exam</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Main Question & Options Workspace -->
+                <div class="md:col-span-3 space-y-6">
+                    <!-- The Question Block -->
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-md">
+                        <div class="flex items-center justify-between text-xs text-slate-400 mb-3">
+                            <span id="activeQuestionCat">QUESTION #1</span>
+                            <span class="text-amber-500 hidden" id="flaggedIndicator">
+                                <i data-lucide="bookmark" class="w-4 h-4 inline fill-current"></i> Flagged
+                            </span>
+                        </div>
+                        
+                        <h2 id="quizQuestionText" class="text-base sm:text-lg font-bold text-slate-950 dark:text-white leading-relaxed mb-6">
+                            <!-- Question text dynamically rendered here -->
+                        </h2>
+
+                        <!-- Interactive Answer List -->
+                        <div id="quizAnswersList" class="space-y-3">
+                            <!-- Answer buttons dynamically generated here -->
+                        </div>
+
+                        <!-- Feedback Box / Smart Explanation -->
+                        <div id="explanationBox" class="hidden mt-6 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-2">
+                                    <div id="feedbackIcon" class="p-1 rounded bg-emerald-500 text-white">
+                                        <i data-lucide="check" class="w-4 h-4"></i>
+                                    </div>
+                                    <h4 id="feedbackTitle" class="font-bold text-sm">Correct Answer</h4>
+                                </div>
+                                <button id="btnAiExplainLive" onclick="triggerLiveAiExplanation()" class="hidden text-xs bg-indigo-100 hover:bg-indigo-200 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60 font-semibold px-3 py-1.5 rounded-lg items-center space-x-1.5 transition-all">
+                                    <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                                    <span>🤖 Explain with Gemini AI</span>
+                                </button>
+                            </div>
+                            
+                            <!-- Dynamic Content Field -->
+                            <p id="explanationText" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                                <!-- Explanation text -->
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Step Back & Next Actions -->
+                    <div class="flex justify-between items-center gap-3">
+                        <button onclick="previousQuestion()" id="btnPrevQ" class="bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 rounded-xl px-5 py-3 text-sm font-semibold flex items-center space-x-2 transition-all">
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                            <span>Previous</span>
+                        </button>
+                        <button onclick="nextQuestion()" id="btnNextQ" class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-6 py-3 text-sm font-semibold flex items-center space-x-2 transition-all shadow-lg shadow-indigo-600/10">
+                            <span>Next Question</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- View Container 3: Detailed Score & Review Hub -->
+        <section id="viewResults" class="hidden max-w-4xl mx-auto space-y-8">
+            <!-- Results Overview Card -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-lg relative overflow-hidden">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div class="space-y-2 text-center md:text-left">
+                        <div class="bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 text-xs font-bold px-3 py-1 rounded-full inline-block">PERFORMANCE REPORT</div>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white">Exam Completed!</h2>
+                        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Review your results below to pinpoint topics you need to revise.</p>
+                    </div>
+
+                    <div class="flex items-center space-x-4 bg-slate-50 dark:bg-slate-950/40 border border-slate-100 dark:border-slate-800 p-4 rounded-2xl">
+                        <!-- Radial Score Gauge -->
+                        <div class="relative w-24 h-24 flex items-center justify-center">
+                            <svg class="absolute w-full h-full transform -rotate-90">
+                                <circle cx="48" cy="48" r="42" class="stroke-slate-200 dark:stroke-slate-800 fill-none" stroke-width="8" />
+                                <circle id="scoreCircle" cx="48" cy="48" r="42" class="stroke-indigo-600 fill-none" stroke-width="8" stroke-dasharray="264" stroke-dashoffset="66" stroke-linecap="round" />
+                            </svg>
+                            <div class="text-center z-10">
+                                <span id="scorePercentage" class="text-xl font-extrabold text-slate-950 dark:text-white">75%</span>
+                                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Score</p>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="text-xs text-slate-500 dark:text-slate-400">
+                                Total Correct: <span id="numCorrect" class="font-bold text-emerald-600">12</span>
+                            </div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400">
+                                Incorrect: <span id="numIncorrect" class="font-bold text-rose-500">3</span>
+                            </div>
+                            <div class="text-xs text-slate-500 dark:text-slate-400">
+                                Time: <span id="timeElapsedStr" class="font-bold text-slate-950 dark:text-white">04:32</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-6 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-3">
+                    <button onclick="resetSetupPage()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-5 rounded-xl text-sm flex items-center space-x-2 transition-all shadow-md">
+                        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                        <span>Restart Practice Engine</span>
+                    </button>
+                    <button onclick="downloadCbtReport()" class="bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold py-2.5 px-5 rounded-xl text-sm flex items-center space-x-2 transition-all">
+                        <i data-lucide="printer" class="w-4 h-4"></i>
+                        <span>Print Results Report</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Detailed Question-by-Question breakdown -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-lg text-slate-950 dark:text-white">Comprehensive Question Analytics</h3>
+                    <div class="flex space-x-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg text-xs">
+                        <button onclick="filterReport('all')" id="btnReportAll" class="report-filter-btn px-2.5 py-1.5 rounded-md font-semibold bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white">All Questions</button>
+                        <button onclick="filterReport('incorrect')" id="btnReportWrong" class="report-filter-btn px-2.5 py-1.5 rounded-md font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Incorrect Only</button>
+                        <button onclick="filterReport('flagged')" id="btnReportFlagged" class="report-filter-btn px-2.5 py-1.5 rounded-md font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Flagged Only</button>
+                    </div>
+                </div>
+
+                <!-- Live Report list -->
+                <div id="reportList" class="space-y-4">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer feedback notification systems -->
+    <footer class="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <p>© 2026 CBT Practice Studio. Dedicated exam-revision tool.</p>
+            <div class="flex items-center space-x-4">
+                <button onclick="openManualHelp()" class="hover:text-indigo-600 dark:hover:text-indigo-400">How to Format Documents?</button>
+                <span>•</span>
+                <span id="systemEngineStatus">Engine Status: Ready</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Universal Custom Modals -->
+    <div id="universalModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm hidden">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-md p-6 space-y-4 shadow-xl">
+            <div class="flex items-center space-x-3 text-indigo-600 dark:text-indigo-400">
+                <div id="modalIconContainer" class="p-2 bg-indigo-50 dark:bg-indigo-950 rounded-xl">
+                    <i data-lucide="info" class="w-6 h-6"></i>
+                </div>
+                <h3 id="modalTitle" class="text-lg font-bold text-slate-950 dark:text-white">Confirmation</h3>
+            </div>
+            <p id="modalBody" class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Are you sure you want to perform this action?
+            </p>
+            <div class="flex items-center justify-end space-x-3 pt-2">
+                <button id="modalBtnCancel" class="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all">Cancel</button>
+                <button id="modalBtnConfirm" class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition-all shadow-md">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gemini API Key Set Modal -->
+    <div id="geminiKeyModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm hidden">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-md p-6 space-y-4 shadow-xl">
+            <div class="flex items-center space-x-3 text-indigo-600">
+                <div class="p-2 bg-indigo-50 dark:bg-indigo-950 rounded-xl">
+                    <i data-lucide="key" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-950 dark:text-white text-indigo-600 dark:text-indigo-400">Set API Key for Gemini 2.5</h3>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+                To extract questions from complex, unformatted PDFs/Docs and generate real-time explanations for incorrect answers, paste your Gemini API Key below. (Keys are stored strictly locally in your browser memory).
+            </p>
+            <input type="password" id="geminiApiKeyInput" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl p-3 text-xs font-mono focus:ring-1 focus:ring-indigo-500 focus:outline-none" placeholder="Paste your API Key here...">
+            <div class="flex items-center justify-end space-x-3">
+                <button onclick="closeGeminiModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-all">Cancel</button>
+                <button onclick="saveGeminiApiKey()" class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition-all shadow-md">Save & Proceed</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Set up PDF.js worker
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        // --- DATA STATE ENGINE ---
+        let rawQuestionBank = [];      
+        let activeQuizSet = [];        
+        let currentQuizIndex = 0;      
+        let userSelectedAnswers = {};  
+        let flaggedQuestions = {};     
+        let currentPracticeLength = 35;
+        let activeParserMode = 'smart';
+        let timerInterval = null;
+        let timeElapsed = 0;           
+        let isTimerCountDown = false;
+        let originalTimerValue = 0;    
+        let selectedReportFilter = 'all'; 
+        let hasCheckedQuestions = {};  
+        let localGeminiApiKey = "";
+        let dynamicAiExplanationsCache = {}; // Cache generated AI explanations by question index
+
+        // --- ONLOAD & PRE-CONFIG ---
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            setupDragAndDrop();
+            
+            // Default Demo Set
+            const sampleText = `1. What defines EBM (Evidence-Based Medicine)?
+A) Relying solely on historical textbooks.
+B) Integrating individual clinical expertise with clinical evidence.
+C) Doing only what patients suggest.
+D) Prescribing only generic medications.
+Answer: B
+Explanation: Evidence-Based Medicine is defined as the conscientious, explicit, and judicious use of current best evidence in making decisions about the care of individual patients.
+
+2. Which randomized study layout matches Phase III clinical tests?
+A) Small safety-testing cohorts on healthy recruits.
+B) Large multi-center tests to evaluate efficacy and monitor adverse effects.
+C) Post-market surveillance reporting.
+D) Pre-clinical animal simulations.
+Answer: B`;
+
+            document.getElementById('rawInput').value = sampleText;
+            document.getElementById('charCountLabel').textContent = `${sampleText.length} characters loaded`;
+            runSmartRegexParser(sampleText);
+            updateBankDisplay();
+            
+            if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                document.getElementById('sunIcon').classList.remove('hidden');
+                document.getElementById('moonIcon').classList.add('hidden');
+            }
+        });
+
+        // --- DRAG AND DROP HANDLERS ---
+        function setupDragAndDrop() {
+            const dropZone = document.getElementById('dropZone');
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/30');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('border-indigo-500', 'bg-indigo-50/50', 'dark:bg-indigo-950/30');
+                }, false);
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                if (files.length) {
+                    processIncomingFile(files[0]);
+                }
+            }, false);
+        }
+
+        function handleFileSelected(event) {
+            const file = event.target.files[0];
+            if (file) {
+                processIncomingFile(file);
+            }
+        }
+
+        // --- FILE PARSING ENGINE (PDF, DOCX & Robust TXT Loader) ---
+        function processIncomingFile(file) {
+            const statusIndicator = document.getElementById('systemEngineStatus');
+            statusIndicator.textContent = `Status: Extracting text from ${file.name}...`;
+
+            const fileExtension = file.name.split('.').pop().toLowerCase();
+
+            if (fileExtension === 'pdf') {
+                extractTextFromPdf(file);
+            } else if (fileExtension === 'docx') {
+                extractTextFromDocx(file);
+            } else if (fileExtension === 'txt' || !fileExtension) {
+                extractTextFromTxt(file);
+            } else {
+                // Fallback to reading as standard Text file in case of custom system formats
+                extractTextFromTxt(file);
+            }
+        }
+
+        function extractTextFromTxt(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const textResult = e.target.result;
+                if (!textResult || textResult.trim().length === 0) {
+                    showNotification("Empty File", "The loaded text file appears to have no content.", "alert-octagon");
+                    document.getElementById('systemEngineStatus').textContent = "Status: Idle";
+                    return;
+                }
+                document.getElementById('rawInput').value = textResult;
+                document.getElementById('charCountLabel').textContent = `${textResult.length} characters loaded`;
+                document.getElementById('systemEngineStatus').textContent = "Status: Ready";
+                
+                showNotification(
+                    "Text File Loaded Successfully", 
+                    `We extracted ${textResult.split('\n').length} lines of text! Now click 'Run Quick Smart Parser' or run the 'Gemini AI Parser' to build your interactive quiz.`, 
+                    "check"
+                );
+            };
+            reader.onerror = function() {
+                showNotification("Read Error", "Could not read the text file. Make sure the file format is valid.", "alert-octagon");
+                document.getElementById('systemEngineStatus').textContent = "Status: Ready";
+            };
+            reader.readAsText(file);
+        }
+
+        function extractTextFromDocx(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const arrayBuffer = e.target.result;
+                mammoth.extractRawText({ arrayBuffer: arrayBuffer })
+                    .then(function(result) {
+                        const val = result.value || "";
+                        document.getElementById('rawInput').value = val;
+                        document.getElementById('charCountLabel').textContent = `${val.length} characters loaded`;
+                        document.getElementById('systemEngineStatus').textContent = "Status: Ready";
+                        showNotification("Word Doc Extracted", `Successfully extracted text from ${file.name}! Review or customize it, then run the parser.`, "check");
+                    })
+                    .catch(function(err) {
+                        showNotification("Extraction Failed", "We encountered an issue reading the Word file structure.", "alert-octagon");
+                        document.getElementById('systemEngineStatus').textContent = "Status: Ready";
+                    });
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function extractTextFromPdf(file) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const typedArray = new Uint8Array(e.target.result);
+                pdfjsLib.getDocument(typedArray).promise.then(function(pdf) {
+                    let totalPages = pdf.numPages;
+                    let countPromises = [];
+                    
+                    for (let i = 1; i <= totalPages; i++) {
+                        countPromises.push(
+                            pdf.getPage(i).then(function(page) {
+                                return page.getTextContent().then(function(textContent) {
+                                    return textContent.items.map(item => item.str).join(' ');
+                                });
+                            })
+                        );
+                    }
+
+                    Promise.all(countPromises).then(function(pagesText) {
+                        const fullText = pagesText.join('\n\n');
+                        document.getElementById('rawInput').value = fullText;
+                        document.getElementById('charCountLabel').textContent = `${fullText.length} characters loaded`;
+                        document.getElementById('systemEngineStatus').textContent = "Status: Ready";
+                        showNotification("PDF Extracted", `Successfully extracted text from ${totalPages} pages of your PDF! Review it, then run the parser.`, "check");
+                    });
+                }).catch(function(err) {
+                    showNotification("PDF Reader Error", "Failed to extract text. Make sure the PDF is not password-protected or encrypted.", "alert-octagon");
+                    document.getElementById('systemEngineStatus').textContent = "Status: Ready";
+                });
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // --- THEME ENGINE ---
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.theme = 'light';
+                document.getElementById('sunIcon').classList.add('hidden');
+                document.getElementById('moonIcon').classList.remove('hidden');
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.theme = 'dark';
+                document.getElementById('sunIcon').classList.remove('hidden');
+                document.getElementById('moonIcon').classList.add('hidden');
+            }
+        });
+
+        // --- CUSTOM MODERN MODAL ENGINE ---
+        function showNotification(title, message, iconName = 'info', confirmCallback = null, cancelCallback = null) {
+            const modal = document.getElementById('universalModal');
+            const mTitle = document.getElementById('modalTitle');
+            const mBody = document.getElementById('modalBody');
+            const mConfirm = document.getElementById('modalBtnConfirm');
+            const mCancel = document.getElementById('modalBtnCancel');
+            const mIconContainer = document.getElementById('modalIconContainer');
+
+            mTitle.textContent = title;
+            mBody.textContent = message;
+            mIconContainer.innerHTML = `<i data-lucide="${iconName}" class="w-6 h-6"></i>`;
+            
+            if (confirmCallback) {
+                mCancel.classList.remove('hidden');
+            } else {
+                mCancel.classList.add('hidden');
+            }
+
+            const cleanConfirm = mConfirm.cloneNode(true);
+            const cleanCancel = mCancel.cloneNode(true);
+            mConfirm.parentNode.replaceChild(cleanConfirm, mConfirm);
+            mCancel.parentNode.replaceChild(cleanCancel, mCancel);
+
+            cleanConfirm.addEventListener('click', () => {
+                modal.classList.add('hidden');
+                if (confirmCallback) confirmCallback();
+            });
+
+            cleanCancel.addEventListener('click', () => {
+                modal.classList.add('hidden');
+                if (cancelCallback) cancelCallback();
+            });
+
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        // --- INTERACTIVE DATABASE CONTROLS ---
+        function updateBankDisplay() {
+            const emptyState = document.getElementById('bankEmptyState');
+            const bankPreview = document.getElementById('bankPreview');
+            const indicator = document.getElementById('qCountIndicator');
+
+            indicator.textContent = `${rawQuestionBank.length} Questions Loaded`;
+
+            if (rawQuestionBank.length === 0) {
+                emptyState.classList.remove('hidden');
+                bankPreview.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            bankPreview.classList.remove('hidden');
+            
+            bankPreview.innerHTML = "";
+            rawQuestionBank.forEach((q, idx) => {
+                const item = document.createElement('div');
+                item.className = "flex items-start justify-between p-3.5 bg-slate-50 dark:bg-slate-950/40 rounded-xl border border-slate-100 dark:border-slate-900 group transition-all hover:border-slate-200 dark:hover:border-slate-800";
+                
+                const answerLetter = String.fromCharCode(65 + q.correctAnswerIndex);
+                
+                item.innerHTML = `
+                    <div class="space-y-1 max-w-[85%]">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 rounded">Q${idx + 1}</span>
+                            <span class="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">Correct: Choice ${answerLetter} (${q.options[q.correctAnswerIndex] || ''})</span>
+                        </div>
+                        <h4 class="text-xs font-semibold text-slate-800 dark:text-slate-200 line-clamp-2">${q.question}</h4>
+                        ${q.explanation ? `<p class="text-[10px] text-slate-400 italic line-clamp-1">${q.explanation}</p>` : ''}
+                    </div>
+                    <button onclick="removeQuestionFromBank(${idx})" class="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                `;
+                bankPreview.appendChild(item);
+            });
+            lucide.createIcons();
+        }
+
+        function removeQuestionFromBank(idx) {
+            rawQuestionBank.splice(idx, 1);
+            updateBankDisplay();
+        }
+
+        function clearCurrentBank() {
+            showNotification(
+                "Reset Question Bank?", 
+                "This action will clear all current loaded questions.",
+                "trash-2",
+                () => {
+                    rawQuestionBank = [];
+                    updateBankDisplay();
+                }
+            );
+        }
+
+        // --- SMART & AI PARSERS ---
+        function setParserMode(mode) {
+            activeParserMode = mode;
+            const btnSmart = document.getElementById('btnSmartParser');
+            const btnGemini = document.getElementById('btnGeminiParser');
+            const parseBtnText = document.getElementById('parseButtonText');
+
+            if (mode === 'smart') {
+                btnSmart.className = "px-3 py-1.5 rounded-md font-medium bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white transition-all";
+                btnGemini.className = "px-3 py-1.5 rounded-md font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-all";
+                parseBtnText.textContent = "Run Quick Smart Parser";
+            } else {
+                btnSmart.className = "px-3 py-1.5 rounded-md font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-all";
+                btnGemini.className = "px-3 py-1.5 rounded-md font-medium bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white transition-all";
+                parseBtnText.textContent = "Execute AI Gemini Parser";
+            }
+        }
+
+        function parseQuestions() {
+            const rawText = document.getElementById('rawInput').value.trim();
+            if (!rawText) {
+                showNotification("Input Empty", "Please upload a document or paste study material first.", "alert-triangle");
+                return;
+            }
+
+            if (activeParserMode === 'smart') {
+                runSmartRegexParser(rawText);
+            } else {
+                triggerGeminiAiParser(rawText);
+            }
+        }
+
+        // --- UNIVERSAL TEXT PARSER ---
+        function runSmartRegexParser(rawText) {
+            const parsedArray = [];
+            // Handle both Windows (\r\n) and Unix (\n) line breaks cleanly
+            const cleanText = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+            
+            // Group by typical question markers: e.g. "1. ", "Question 1:", "Q1. ", "\n1) ", "\n[0-9]+\. "
+            const questionBlocks = cleanText.split(/(?=\n\s*\d+[\.\)\-\s])|(?=^\s*\d+[\.\)\-\s])/);
+            
+            questionBlocks.forEach(block => {
+                const lines = block.trim().split('\n').map(l => l.trim()).filter(l => l.length > 0);
+                if (lines.length < 2) return;
+
+                let questionStr = "";
+                const options = [];
+                let correctAnswerIndex = -1;
+                let explanation = "";
+
+                // Strip question number from lead line
+                questionStr = lines[0].replace(/^\s*\d+[\.\)\-\s]+/, ''); 
+
+                for (let i = 1; i < lines.length; i++) {
+                    const line = lines[i];
+                    
+                    // Match option candidates carefully to avoid matching normal sentences starting with "A " or "B "
+                    // Matches patterns like "A) Option text", "A. Option text", "[A] Option text", "A - Option text"
+                    const choiceMatch = line.match(/^([A-Ea-e])[\.\)\-\s\]\}]+/);
+                    
+                    // A secondary filter: options are usually short and distinct. 
+                    // If a line starts with "A " but has 50 words without any distinct option pattern, treat as continuation.
+                    if (choiceMatch && line.length < 400) {
+                        const optText = line.replace(/^([A-Ea-e])[\.\)\-\s\]\}]+/, '').trim();
+                        options.push(optText);
+                        continue;
+                    }
+
+                    // Match Answer indications flexibly
+                    const ansMatch = line.match(/(?:Ans|Answer|Correct|Key|CorrectAnswer)\s*[:\-\s=]+\s*([A-Ea-e]|\d)/i);
+                    if (ansMatch) {
+                        const rawAnsVal = ansMatch[1].toUpperCase();
+                        // If output matches standard character A-E
+                        if (isNaN(rawAnsVal)) {
+                            correctAnswerIndex = rawAnsVal.charCodeAt(0) - 65;
+                        } else {
+                            // If index is specified as a standard integer index
+                            correctAnswerIndex = parseInt(rawAnsVal) - 1;
+                        }
+                        continue;
+                    }
+
+                    // Match Explanation elements
+                    const expMatch = line.match(/(?:Explanation|Exp|Details|Rationale|Why|Explain)\s*[:\-\s=]+(.*)/i);
+                    if (expMatch) {
+                        explanation = expMatch[1].trim();
+                        continue;
+                    }
+
+                    // Continuations logic
+                    if (correctAnswerIndex === -1 && options.length === 0) {
+                        questionStr += " " + line;
+                    } else if (options.length > 0 && correctAnswerIndex === -1) {
+                        // Append to the last parsed option if it's a multi-line option paragraph
+                        if (options.length > 0) {
+                            options[options.length - 1] += " " + line;
+                        }
+                    } else if (correctAnswerIndex !== -1) {
+                        explanation += " " + line;
+                    }
+                }
+
+                explanation = explanation.replace(/^\[|\]$/g, '').trim();
+
+                // Validate item
+                if (questionStr.trim() && options.length >= 2) {
+                    if (correctAnswerIndex < 0 || correctAnswerIndex >= options.length) {
+                        correctAnswerIndex = 0; // Default fallback to A if key not specified
+                    }
+                    parsedArray.push({
+                        question: questionStr.trim(),
+                        options: options,
+                        correctAnswerIndex: correctAnswerIndex,
+                        explanation: explanation || ""
+                    });
+                }
+            });
+
+            if (parsedArray.length > 0) {
+                rawQuestionBank = rawQuestionBank.concat(parsedArray);
+                updateBankDisplay();
+                showNotification(
+                    "Parsing Complete", 
+                    `Successfully identified and extracted ${parsedArray.length} questions from the document!`, 
+                    "check-check"
+                );
+            } else {
+                showNotification(
+                    "Format Unrecognized", 
+                    "We found 0 multiple-choice questions in the loaded text. Please verify if your text uses standard formats (e.g. '1. Question Text', followed by options 'A) Option' and an answer line like 'Answer: A'). Alternatively, use the 'Gemini AI Parser' mode to auto-structure the file.", 
+                    "alert-triangle"
+                );
+            }
+        }
+
+        // --- GEMINI AI INTEGRATION ENGINE ---
+        function triggerGeminiAiParser(rawText) {
+            if (!localGeminiApiKey) {
+                document.getElementById('geminiKeyModal').classList.remove('hidden');
+                return;
+            }
+
+            const parseBtnText = document.getElementById('parseButtonText');
+            parseBtnText.textContent = "AI Parsing in Progress...";
+            document.getElementById('systemEngineStatus').textContent = "Status: Connecting to Gemini API...";
+
+            const systemPrompt = `You are a professional educational parser. Your task is to extract multiple-choice questions from user text and format them into Structured JSON matching this schema:
+{
+  "questions": [
+    {
+      "question": "The question string",
+      "options": ["Option A", "Option B", "Option C", "Option D"],
+      "correctAnswerIndex": 0,
+      "explanation": "Why this answer is correct."
+    }
+  ]
+}
+Note: Ensure "correctAnswerIndex" is a 0-based integer pointing to the options list. If answer keys aren't explicitly visible, deduce the highly accurate academic correct answer from the context of the medical/scientific text.`;
+
+            const requestPayload = {
+                contents: [{ parts: [{ text: `Parse the following study text and return the structured JSON of all questions: \n\n${rawText}` }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            questions: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        question: { type: "STRING" },
+                                        options: {
+                                            type: "ARRAY",
+                                            items: { type: "STRING" }
+                                        },
+                                        correctAnswerIndex: { type: "INTEGER" },
+                                        explanation: { type: "STRING" }
+                                    },
+                                    required: ["question", "options", "correctAnswerIndex"]
+                                }
+                            }
+                        },
+                        required: ["questions"]
+                    }
+                }
+            };
+
+            callGeminiApi(requestPayload);
+        }
+
+        async function callGeminiApi(payload) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${localGeminiApiKey}`;
+            let attempts = 0;
+            let success = false;
+            let resultData = null;
+
+            while (attempts < 5 && !success) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    if (response.ok) {
+                        resultData = await response.json();
+                        success = true;
+                    } else {
+                        throw new Error(`HTTP Error Status: ${response.status}`);
+                    }
+                } catch (error) {
+                    attempts++;
+                    const delay = Math.pow(2, attempts) * 1000;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+            }
+
+            setParserMode(activeParserMode);
+            document.getElementById('systemEngineStatus').textContent = "Status: Idle";
+
+            if (success && resultData) {
+                try {
+                    const contentString = resultData.candidates?.[0]?.content?.parts?.[0]?.text;
+                    const jsonResult = JSON.parse(contentString);
+                    if (jsonResult && jsonResult.questions && jsonResult.questions.length > 0) {
+                        rawQuestionBank = rawQuestionBank.concat(jsonResult.questions);
+                        updateBankDisplay();
+                        showNotification(
+                            "AI Parsing Successful", 
+                            `Gemini AI successfully extracted and compiled ${jsonResult.questions.length} premium questions into your practice bank!`, 
+                            "sparkles"
+                        );
+                    } else {
+                        throw new Error("Invalid format returned by AI structure.");
+                    }
+                } catch (jsonErr) {
+                    showNotification("AI Extraction Error", "The AI generated response could not be parsed. Verify the input complexity and retry.", "alert-octagon");
+                }
+            } else {
+                showNotification("AI Service Offline", "Failed to connect to the Gemini API endpoint. Please check your network connection and ensure your API key is active.", "alert-octagon");
+            }
+        }
+
+        // --- GEMINI MODAL HELPERS ---
+        function closeGeminiModal() {
+            document.getElementById('geminiKeyModal').classList.add('hidden');
+        }
+
+        function saveGeminiApiKey() {
+            const val = document.getElementById('geminiApiKeyInput').value.trim();
+            if (val) {
+                localGeminiApiKey = val;
+                closeGeminiModal();
+                document.getElementById('apiKeyStatusLabel').textContent = "API Key Active ✓";
+                showNotification("API Key Loaded", "Your Gemini integration key is successfully configured for this session. Automated dynamic explanations are active!", "check-check");
+            }
+        }
+
+        function openManualHelp() {
+            showNotification(
+                "Document Formatting", 
+                "Drag-and-drop or select any study document (PDF, Word, or TXT). Once the text is extracted below, click 'Run Smart Parser' (if your document has standard multiple-choice lines like 'A) ... Answer: B') or use 'Gemini AI Parser' to automatically structure standard content.", 
+                "info"
+            );
+        }
+
+        // --- QUIZ GAME ENGINE CONFIG ---
+        function setPracticeLength(len) {
+            currentPracticeLength = len;
+            const buttons = document.querySelectorAll('.q-length-btn');
+            buttons.forEach(btn => {
+                btn.className = "q-length-btn px-2.5 py-2 text-xs font-bold border border-slate-200 dark:border-slate-800 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all";
+                const textVal = btn.textContent.trim();
+                if ((len === 5 && textVal === '5') || 
+                    (len === 15 && textVal === '15') || 
+                    (len === 25 && textVal === '25') || 
+                    (len === 35 && textVal === '35') || 
+                    (len === 50 && textVal === '50') || 
+                    (len === 100 && textVal === '100') || 
+                    (len === -1 && textVal === 'All')) {
+                    btn.className = "q-length-btn px-2.5 py-2 text-xs font-bold border border-slate-200 dark:border-slate-800 rounded-xl bg-indigo-600 text-white border-indigo-600 dark:bg-indigo-500 dark:border-indigo-500";
+                }
+            });
+        }
+
+        function startCbtQuiz() {
+            if (rawQuestionBank.length === 0) {
+                showNotification("No Questions Loaded", "Please load a document or parse some questions before beginning.", "alert-triangle");
+                return;
+            }
+
+            const shuffleQs = document.getElementById('shuffleToggle').checked;
+            let pooledQuestions = [...rawQuestionBank];
+            
+            if (shuffleQs) {
+                pooledQuestions = shuffleQuestionsArray(pooledQuestions);
+            }
+
+            let actualLength = currentPracticeLength;
+            if (actualLength === -1 || actualLength > pooledQuestions.length) {
+                actualLength = pooledQuestions.length;
+            }
+
+            activeQuizSet = pooledQuestions.slice(0, actualLength);
+            
+            const shuffleOptions = document.getElementById('shuffleOptsToggle').checked;
+            
+            activeQuizSet = activeQuizSet.map((item, originalIndex) => {
+                let optionsWithIndices = item.options.map((opt, oIdx) => ({
+                    text: opt,
+                    originalIdx: oIdx
+                }));
+
+                if (shuffleOptions) {
+                    optionsWithIndices = shuffleQuestionsArray(optionsWithIndices);
+                }
+
+                return {
+                    ...item,
+                    originalIndex: originalIndex,
+                    structuredOptions: optionsWithIndices
+                };
+            });
+
+            currentQuizIndex = 0;
+            userSelectedAnswers = {};
+            flaggedQuestions = {};
+            hasCheckedQuestions = {};
+            dynamicAiExplanationsCache = {}; // Reset explanation cache
+
+            clearInterval(timerInterval);
+            timeElapsed = 0;
+            const timerSelection = document.getElementById('timerSetting').value;
+            
+            if (timerSelection !== 'none') {
+                isTimerCountDown = true;
+                originalTimerValue = parseInt(timerSelection) * 60;
+                timeElapsed = originalTimerValue;
+            } else {
+                isTimerCountDown = false;
+            }
+
+            runTimerLoop();
+            timerInterval = setInterval(runTimerLoop, 1000);
+
+            document.getElementById('viewSetup').classList.add('hidden');
+            document.getElementById('viewQuiz').classList.remove('hidden');
+            document.getElementById('viewResults').classList.add('hidden');
+
+            renderQuizNavigator();
+            renderActiveQuestion();
+        }
+
+        function shuffleQuestionsArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        // --- TIMER ENGINE ---
+        function runTimerLoop() {
+            const timerLabel = document.getElementById('quizTimer');
+            
+            if (isTimerCountDown) {
+                if (timeElapsed <= 0) {
+                    clearInterval(timerInterval);
+                    timerLabel.textContent = "00:00";
+                    showNotification(
+                        "Time Is Up!", 
+                        "The exam time limit has run out. Compiling results report.", 
+                        "hourglass",
+                        () => { submitQuizResults(); }
+                    );
+                    return;
+                }
+                timeElapsed--;
+                timerLabel.textContent = secondsToMinsSecs(timeElapsed);
+            } else {
+                timeElapsed++;
+                timerLabel.textContent = secondsToMinsSecs(timeElapsed);
+            }
+        }
+
+        function secondsToMinsSecs(secs) {
+            const mins = Math.floor(secs / 60);
+            const remaining = secs % 60;
+            return `${mins.toString().padStart(2, '0')}:${remaining.toString().padStart(2, '0')}`;
+        }
+
+        // --- QUIZ VIEW RENDER ENGINE ---
+        let showOnlyFlaggedInNav = false;
+
+        function toggleFilterFlaggedOnly() {
+            showOnlyFlaggedInNav = !showOnlyFlaggedInNav;
+            const btn = document.getElementById('btnFilterFlagged');
+            if (showOnlyFlaggedInNav) {
+                btn.className = "text-[10px] font-extrabold text-amber-500 hover:text-amber-600 flex items-center space-x-1";
+            } else {
+                btn.className = "text-[10px] font-bold text-slate-400 hover:text-amber-500 flex items-center space-x-1";
+            }
+            renderQuizNavigator();
+        }
+
+        function renderQuizNavigator() {
+            const navContainer = document.getElementById('quizNavGrid');
+            navContainer.innerHTML = "";
+
+            activeQuizSet.forEach((q, idx) => {
+                const isFlagged = flaggedQuestions[idx];
+                const isAnswered = userSelectedAnswers[idx] !== undefined;
+                const isActive = idx === currentQuizIndex;
+
+                if (showOnlyFlaggedInNav && !isFlagged) return;
+
+                const navPill = document.createElement('button');
+                navPill.onclick = () => selectQuestionIndex(idx);
+                
+                let pillClass = "h-9 w-9 text-xs font-bold rounded-xl transition-all border flex items-center justify-center relative ";
+                
+                if (isActive) {
+                    pillClass += "bg-indigo-600 text-white border-indigo-600 dark:bg-indigo-500 dark:border-indigo-500 scale-105 shadow-md shadow-indigo-200 dark:shadow-none";
+                } else if (isAnswered) {
+                    pillClass += "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900";
+                } else {
+                    pillClass += "bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700";
+                }
+
+                navPill.className = pillClass;
+                navPill.textContent = idx + 1;
+
+                if (isFlagged) {
+                    const badge = document.createElement('span');
+                    badge.className = "absolute -top-1 -right-1 w-2.5 h-2.5 bg-amber-500 rounded-full border border-white dark:border-slate-900";
+                    navPill.appendChild(badge);
+                }
+
+                navContainer.appendChild(navPill);
+            });
+        }
+
+        function renderActiveQuestion() {
+            const qItem = activeQuizSet[currentQuizIndex];
+            if (!qItem) return;
+
+            document.getElementById('activeQuestionCat').textContent = `QUESTION ${currentQuizIndex + 1} OF ${activeQuizSet.length}`;
+            document.getElementById('quizQuestionText').innerHTML = qItem.question;
+            document.getElementById('progressNumeric').textContent = `${Object.keys(userSelectedAnswers).length} / ${activeQuizSet.length}`;
+
+            const flagIndicator = document.getElementById('flaggedIndicator');
+            const flagBtnText = document.getElementById('btnFlagText');
+            if (flaggedQuestions[currentQuizIndex]) {
+                flagIndicator.classList.remove('hidden');
+                flagBtnText.textContent = "Unflag Question";
+            } else {
+                flagIndicator.classList.add('hidden');
+                flagBtnText.textContent = "Flag for Review";
+            }
+
+            const btnPrev = document.getElementById('btnPrevQ');
+            const btnNext = document.getElementById('btnNextQ');
+
+            btnPrev.disabled = currentQuizIndex === 0;
+            btnPrev.className = currentQuizIndex === 0 
+                ? "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-600 cursor-not-allowed border border-slate-200 dark:border-slate-800 rounded-xl px-5 py-3 text-sm font-semibold flex items-center space-x-2 transition-all" 
+                : "bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 rounded-xl px-5 py-3 text-sm font-semibold flex items-center space-x-2 transition-all";
+
+            if (currentQuizIndex === activeQuizSet.length - 1) {
+                btnNext.innerHTML = `<span>Review & Complete</span> <i data-lucide="badge-check" class="w-4 h-4"></i>`;
+            } else {
+                btnNext.innerHTML = `<span>Next Question</span> <i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+            }
+
+            const listContainer = document.getElementById('quizAnswersList');
+            listContainer.innerHTML = "";
+
+            const showImmediateFeedback = document.getElementById('feedbackToggle').checked;
+            const hasChecked = hasCheckedQuestions[currentQuizIndex];
+            const savedChoiceIdx = userSelectedAnswers[currentQuizIndex]; 
+
+            qItem.structuredOptions.forEach((opt, idx) => {
+                const choiceLetter = String.fromCharCode(65 + idx);
+                const isSelected = savedChoiceIdx === idx;
+                const isCorrectOption = opt.originalIdx === qItem.correctAnswerIndex;
+
+                const wrapper = document.createElement('button');
+                wrapper.onclick = () => selectQuizOption(idx);
+                
+                let optClass = "w-full text-left p-4 rounded-xl border flex items-center justify-between text-xs sm:text-sm font-semibold transition-all ";
+                
+                if (showImmediateFeedback && hasChecked) {
+                    wrapper.disabled = true; 
+                    if (isCorrectOption) {
+                        optClass += "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border-emerald-400 dark:border-emerald-600";
+                    } else if (isSelected && !isCorrectOption) {
+                        optClass += "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-400 border-rose-400 dark:border-rose-600";
+                    } else {
+                        optClass += "bg-slate-50 dark:bg-slate-900 text-slate-400 border-slate-200 dark:border-slate-800";
+                    }
+                } else {
+                    if (isSelected) {
+                        optClass += "bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-400 border-indigo-500 shadow-sm";
+                    } else {
+                        optClass += "bg-slate-50 dark:bg-slate-900/40 hover:bg-slate-100 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800";
+                    }
+                }
+
+                wrapper.className = optClass;
+
+                const textContainer = document.createElement('div');
+                textContainer.className = "flex items-center space-x-3";
+                
+                let markerClass = "h-7 w-7 rounded-lg text-xs font-extrabold flex items-center justify-center ";
+                if (showImmediateFeedback && hasChecked) {
+                    if (isCorrectOption) {
+                        markerClass += "bg-emerald-500 text-white";
+                    } else if (isSelected && !isCorrectOption) {
+                        markerClass += "bg-rose-500 text-white";
+                    } else {
+                        markerClass += "bg-slate-200 dark:bg-slate-800 text-slate-400";
+                    }
+                } else {
+                    markerClass += isSelected 
+                        ? "bg-indigo-600 text-white" 
+                        : "bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700";
+                }
+
+                textContainer.innerHTML = `
+                    <span class="${markerClass}">${choiceLetter}</span>
+                    <span class="leading-relaxed">${opt.text}</span>
+                `;
+
+                wrapper.appendChild(textContainer);
+
+                if (showImmediateFeedback && hasChecked) {
+                    if (isCorrectOption) {
+                        wrapper.innerHTML += `<i data-lucide="check-circle" class="w-5 h-5 text-emerald-500"></i>`;
+                    } else if (isSelected && !isCorrectOption) {
+                        wrapper.innerHTML += `<i data-lucide="x-circle" class="w-5 h-5 text-rose-500"></i>`;
+                    }
+                }
+
+                listContainer.appendChild(wrapper);
+            });
+
+            // Handle Immediate Explanation display
+            const expBox = document.getElementById('explanationBox');
+            const aiExplainBtn = document.getElementById('btnAiExplainLive');
+            
+            if (showImmediateFeedback && hasChecked) {
+                expBox.classList.remove('hidden');
+                
+                const correctChosen = qItem.structuredOptions[savedChoiceIdx]?.originalIdx === qItem.correctAnswerIndex;
+                const feedbackTitle = document.getElementById('feedbackTitle');
+                const feedbackIcon = document.getElementById('feedbackIcon');
+                
+                if (correctChosen) {
+                    feedbackTitle.textContent = "Excellent! Correct Answer";
+                    feedbackIcon.className = "p-1 rounded bg-emerald-500 text-white";
+                    feedbackIcon.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i>`;
+                    aiExplainBtn.classList.add('hidden'); // No need for AI explanation if they got it right
+                } else {
+                    feedbackTitle.textContent = "Review: Incorrect Selection";
+                    feedbackIcon.className = "p-1 rounded bg-rose-500 text-white";
+                    feedbackIcon.innerHTML = `<i data-lucide="x" class="w-4 h-4"></i>`;
+                    aiExplainBtn.classList.remove('hidden'); // Show button to generate AI explanation for the wrong answer
+                }
+
+                // Fill explanation block (use document explanation, cached AI explanation, or default state)
+                const cachedAiExplain = dynamicAiExplanationsCache[currentQuizIndex];
+                if (cachedAiExplain) {
+                    document.getElementById('explanationText').innerHTML = `<strong>AI Explanation:</strong> ${cachedAiExplain}`;
+                } else if (qItem.explanation && qItem.explanation.trim().length > 0) {
+                    document.getElementById('explanationText').textContent = qItem.explanation;
+                } else {
+                    document.getElementById('explanationText').innerHTML = `<span class="italic text-slate-400 font-medium">No explanation found in your uploaded document. Click the Gemini button above to generate an immediate academic breakdown.</span>`;
+                }
+            } else {
+                expBox.classList.add('hidden');
+                aiExplainBtn.classList.add('hidden');
+            }
+
+            lucide.createIcons();
+        }
+
+        // Trigger dynamic AI Explanation call using Gemini API
+        async function triggerLiveAiExplanation(qIndex = null, forceReportId = null) {
+            const index = qIndex !== null ? qIndex : currentQuizIndex;
+            const qItem = activeQuizSet[index];
+            if (!qItem) return;
+
+            if (!localGeminiApiKey) {
+                document.getElementById('geminiKeyModal').classList.remove('hidden');
+                return;
+            }
+
+            const userChoiceIdx = userSelectedAnswers[index];
+            const userChoiceText = userChoiceIdx !== undefined ? qItem.structuredOptions[userChoiceIdx].text : "Unanswered";
+            const correctChoiceText = qItem.options[qItem.correctAnswerIndex];
+
+            const explainTextEl = forceReportId ? document.getElementById(forceReportId) : document.getElementById('explanationText');
+            explainTextEl.innerHTML = `
+                <div class="flex items-center space-x-2 text-indigo-600 dark:text-indigo-400 py-2">
+                    <div class="animate-spin rounded-full h-4 w-4 border-2 border-indigo-600 dark:border-indigo-400 border-t-transparent"></div>
+                    <span class="text-xs font-semibold">Gemini AI is generating high-yield rationale...</span>
+                </div>
+            `;
+
+            const systemPrompt = "You are a professional educational and clinical tutor. The student answered a practice question incorrectly. Provide a clear, concise, and academically precise explanation explaining why the correct option is true and specifically why the user's incorrect choice is misleading or incorrect.";
+            const userPrompt = `
+Question: ${qItem.question}
+Correct Option: ${correctChoiceText}
+User's Incorrect Selected Option: ${userChoiceText}
+
+Please provide a highly educational, 2-3 sentence explanation targeted to help this student understand why their answer was incorrect and the correct concept.`;
+
+            const requestPayload = {
+                contents: [{ parts: [{ text: userPrompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${localGeminiApiKey}`;
+            let attempts = 0;
+            let success = false;
+            let resultText = "";
+
+            while (attempts < 5 && !success) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(requestPayload)
+                    });
+                    if (response.ok) {
+                        const data = await response.json();
+                        resultText = data.candidates?.[0]?.content?.parts?.[0]?.text || "Failed to generate.";
+                        success = true;
+                    } else {
+                        throw new Error(`Status: ${response.status}`);
+                    }
+                } catch (error) {
+                    attempts++;
+                    await new Promise(resolve => setTimeout(resolve, Math.pow(2, attempts) * 1000));
+                }
+            }
+
+            if (success) {
+                dynamicAiExplanationsCache[index] = resultText;
+                explainTextEl.innerHTML = `<strong>AI Explanation:</strong> ${resultText}`;
+            } else {
+                explainTextEl.innerHTML = `<span class="text-rose-500 font-semibold">Could not connect to Gemini to generate explanation. Verify your API key and connection.</span>`;
+            }
+        }
+
+        function selectQuizOption(optIdx) {
+            userSelectedAnswers[currentQuizIndex] = optIdx;
+            
+            const showImmediateFeedback = document.getElementById('feedbackToggle').checked;
+            if (showImmediateFeedback) {
+                hasCheckedQuestions[currentQuizIndex] = true;
+            }
+
+            renderQuizNavigator();
+            renderActiveQuestion();
+        }
+
+        function bookmarkCurrentQuestion() {
+            if (flaggedQuestions[currentQuizIndex]) {
+                delete flaggedQuestions[currentQuizIndex];
+            } else {
+                flaggedQuestions[currentQuizIndex] = true;
+            }
+            renderQuizNavigator();
+            renderActiveQuestion();
+        }
+
+        function selectQuestionIndex(idx) {
+            currentQuizIndex = idx;
+            renderActiveQuestion();
+            renderQuizNavigator();
+        }
+
+        function nextQuestion() {
+            if (currentQuizIndex === activeQuizSet.length - 1) {
+                submitExamConfirmation();
+            } else {
+                currentQuizIndex++;
+                renderActiveQuestion();
+                renderQuizNavigator();
+            }
+        }
+
+        function previousQuestion() {
+            if (currentQuizIndex > 0) {
+                currentQuizIndex--;
+                renderActiveQuestion();
+                renderQuizNavigator();
+            }
+        }
+
+        // --- SUBMIT EXAM LOGIC ---
+        function submitExamConfirmation() {
+            const totalQs = activeQuizSet.length;
+            const answeredQs = Object.keys(userSelectedAnswers).length;
+            const unanswered = totalQs - answeredQs;
+
+            let promptMsg = "Are you finished with your revision? We will compile and present your scoring analytics now.";
+            if (unanswered > 0) {
+                promptMsg = `Warning: You have ${unanswered} unanswered question${unanswered > 1 ? 's' : ''} remaining. Are you sure you want to finish?`;
+            }
+
+            showNotification(
+                "Submit Practice Exam?", 
+                promptMsg, 
+                "badge-check",
+                () => { submitQuizResults(); }
+            );
+        }
+
+        function submitQuizResults() {
+            clearInterval(timerInterval);
+
+            document.getElementById('viewSetup').classList.add('hidden');
+            document.getElementById('viewQuiz').classList.add('hidden');
+            document.getElementById('viewResults').classList.remove('hidden');
+
+            let correctCount = 0;
+            let incorrectCount = 0;
+
+            activeQuizSet.forEach((q, idx) => {
+                const userChoiceIdx = userSelectedAnswers[idx]; 
+                if (userChoiceIdx !== undefined) {
+                    const originalChoiceIdx = q.structuredOptions[userChoiceIdx].originalIdx;
+                    if (originalChoiceIdx === q.correctAnswerIndex) {
+                        correctCount++;
+                    } else {
+                        incorrectCount++;
+                    }
+                } else {
+                    incorrectCount++; 
+                }
+            });
+
+            const total = activeQuizSet.length;
+            const scorePercent = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+            document.getElementById('scorePercentage').textContent = `${scorePercent}%`;
+            document.getElementById('numCorrect').textContent = correctCount;
+            document.getElementById('numIncorrect').textContent = incorrectCount;
+
+            let displayTimeStr = "00:00";
+            if (isTimerCountDown) {
+                const elapsedSeconds = originalTimerValue - timeElapsed;
+                displayTimeStr = secondsToMinsSecs(elapsedSeconds);
+            } else {
+                displayTimeStr = secondsToMinsSecs(timeElapsed);
+            }
+            document.getElementById('timeElapsedStr').textContent = displayTimeStr;
+
+            const strokeOffset = 264 - (264 * scorePercent) / 100;
+            document.getElementById('scoreCircle').setAttribute('stroke-dashoffset', strokeOffset);
+
+            renderResultsAnalytics();
+        }
+
+        function confirmExitQuiz() {
+            showNotification(
+                "Exit Practice Session?", 
+                "Your progress in this current practice set will be lost. Return to Dashboard?", 
+                "arrow-left", 
+                () => {
+                    clearInterval(timerInterval);
+                    resetSetupPage();
+                }
+            );
+        }
+
+        function resetSetupPage() {
+            document.getElementById('viewSetup').classList.remove('hidden');
+            document.getElementById('viewQuiz').classList.add('hidden');
+            document.getElementById('viewResults').classList.add('hidden');
+            updateBankDisplay();
+        }
+
+        // --- RESULTS ANALYSIS & FILTERS ---
+        function filterReport(filter) {
+            selectedReportFilter = filter;
+            
+            const btnAll = document.getElementById('btnReportAll');
+            const btnWrong = document.getElementById('btnReportWrong');
+            const btnFlagged = document.getElementById('btnReportFlagged');
+
+            btnAll.className = "report-filter-btn px-2.5 py-1.5 rounded-md font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white";
+            btnWrong.className = "report-filter-btn px-2.5 py-1.5 rounded-md font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white";
+            btnFlagged.className = "report-filter-btn px-2.5 py-1.5 rounded-md font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white";
+
+            if (filter === 'all') {
+                btnAll.className = "report-filter-btn px-2.5 py-1.5 rounded-md font-semibold bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white";
+            } else if (filter === 'incorrect') {
+                btnWrong.className = "report-filter-btn px-2.5 py-1.5 rounded-md font-semibold bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white";
+            } else if (filter === 'flagged') {
+                btnFlagged.className = "report-filter-btn px-2.5 py-1.5 rounded-md font-semibold bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white";
+            }
+
+            renderResultsAnalytics();
+        }
+
+        function renderResultsAnalytics() {
+            const container = document.getElementById('reportList');
+            container.innerHTML = "";
+
+            activeQuizSet.forEach((q, idx) => {
+                const userChoiceIdx = userSelectedAnswers[idx];
+                const selectedText = userChoiceIdx !== undefined ? q.structuredOptions[userChoiceIdx].text : "Unanswered / No Option Chosen";
+                const correctText = q.options[q.correctAnswerIndex];
+                
+                const originalUserChoice = userChoiceIdx !== undefined ? q.structuredOptions[userChoiceIdx].originalIdx : -1;
+                const isCorrect = originalUserChoice === q.correctAnswerIndex;
+                const isFlagged = flaggedQuestions[idx];
+
+                if (selectedReportFilter === 'incorrect' && isCorrect) return;
+                if (selectedReportFilter === 'flagged' && !isFlagged) return;
+
+                const reportExplanationId = `reportExplanationText_${idx}`;
+                const cachedExplanation = dynamicAiExplanationsCache[idx];
+
+                let finalExplanationHtml = "";
+                if (cachedExplanation) {
+                    finalExplanationHtml = `<strong>AI Explanation:</strong> ${cachedExplanation}`;
+                } else if (q.explanation && q.explanation.trim().length > 0) {
+                    finalExplanationHtml = q.explanation;
+                } else {
+                    finalExplanationHtml = `
+                        <span class="text-slate-400 italic">No explanation found in document.</span>
+                        ${!isCorrect ? `
+                            <button onclick="triggerLiveAiExplanation(${idx}, '${reportExplanationId}')" class="mt-2 text-xs text-indigo-600 dark:text-indigo-400 font-bold block flex items-center space-x-1.5 hover:underline">
+                                <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                                <span>🤖 Explain with Gemini AI</span>
+                            </button>
+                        ` : ''}
+                    `;
+                }
+
+                const card = document.createElement('div');
+                card.className = "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4";
+                
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-xs font-bold text-slate-500 dark:text-slate-400">QUESTION #${idx + 1}</span>
+                            ${isCorrect 
+                                ? `<span class="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 text-[10px] font-extrabold px-2 py-0.5 rounded border border-emerald-100 dark:border-emerald-900">CORRECT</span>` 
+                                : `<span class="bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-[10px] font-extrabold px-2 py-0.5 rounded border border-rose-100 dark:border-rose-900">INCORRECT</span>`
+                            }
+                        </div>
+                        ${isFlagged 
+                            ? `<span class="text-[10px] font-bold text-amber-500 flex items-center space-x-1"><i data-lucide="bookmark" class="w-3.5 h-3.5 fill-current"></i> Flagged</span>` 
+                            : ''
+                        }
+                    </div>
+
+                    <h4 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-relaxed">${q.question}</h4>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div class="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-100 dark:border-slate-800/40">
+                            <span class="text-slate-400 font-semibold block mb-1 uppercase tracking-wider text-[10px]">Your Selection:</span>
+                            <p class="${isCorrect ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'} font-bold">${selectedText}</p>
+                        </div>
+                        <div class="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-100 dark:border-slate-800/40">
+                            <span class="text-slate-400 font-semibold block mb-1 uppercase tracking-wider text-[10px]">Correct Answer:</span>
+                            <p class="text-emerald-600 dark:text-emerald-400 font-bold">${correctText}</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 dark:bg-slate-950 border border-slate-100 dark:border-slate-900 p-4 rounded-xl space-y-1.5">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">EXPLANATION / RATIONALE</span>
+                        <div id="${reportExplanationId}" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                            ${finalExplanationHtml}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            
+            if (container.children.length === 0) {
+                container.innerHTML = `
+                    <div class="py-12 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl text-center space-y-3">
+                        <div class="w-12 h-12 bg-slate-100 dark:bg-slate-850 rounded-full flex items-center justify-center text-slate-400 mx-auto">
+                            <i data-lucide="filter" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-slate-850 dark:text-slate-150">No questions match this filter</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            lucide.createIcons();
+        }
+
+        // Print Report
+        function downloadCbtReport() {
+            window.print();
+        }
+    </script>
+</body>
+</html>
